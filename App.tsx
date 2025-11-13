@@ -1,20 +1,18 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Modal,
   StyleSheet,
   FlatList,
   Image,
   ImageBackground,
+  Modal,
   ToastAndroid,
   useColorScheme,
-  Animated,
-  Easing,
 } from "react-native";
+
 import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,46 +21,43 @@ const Tab = createBottomTabNavigator();
 
 /* ========= TYPES ========= */
 type Course = "Starter" | "Main Course" | "Dessert" | "Beverage";
+
 interface MenuItem {
   id: string;
   name: string;
   description: string;
   price: number;
   course: Course;
-  image?: string;
-}
-interface PickerOption {
-  label: string;
-  value: string;
+  image: any;
 }
 
-/* ========= DATA ========= */
-const COURSES: PickerOption[] = [
+/* ========= LOCAL IMAGES ========= */
+const IMG = {
+  bruschetta: require("./assets/food/bruschetta.jpg"),
+  carbonara: require("./assets/food/carbonara.jpg"),
+  lasagna: require("./assets/food/lasagna.jpg"),
+  tiramisu: require("./assets/food/tiramisu.jpg"),
+  pannaCotta: require("./assets/food/pannacotta.jpg"),
+  espresso: require("./assets/food/espresso.jpg"),
+  cappuccino: require("./assets/food/cappuccino.jpg"),
+  wine: require("./assets/food/wine.jpg"),
+  fallback: require("./assets/food/fallback.jpg"),
+};
+
+/* ========= COURSE OPTIONS ========= */
+const COURSES = [
   { label: "Starter", value: "Starter" },
   { label: "Main Course", value: "Main Course" },
   { label: "Dessert", value: "Dessert" },
   { label: "Beverage", value: "Beverage" },
 ];
 
-// High-quality food photos (Unsplash, royalty-free)
-const IMG = {
-  bruschetta: "https://source.unsplash.com/featured/?bruschetta,italianfood",
-  carbonara: "https://source.unsplash.com/featured/?carbonara,pasta",
-  lasagna: "https://source.unsplash.com/featured/?lasagna,italian",
-  tiramisu: "https://source.unsplash.com/featured/?tiramisu,dessert",
-  pannaCotta: "https://source.unsplash.com/featured/?pannacotta,dessert",
-  espresso: "https://source.unsplash.com/featured/?espresso,coffee",
-  cappuccino: "https://source.unsplash.com/featured/?cappuccino,coffee",
-  wine: "https://source.unsplash.com/featured/?redwine,drink",
-  fallback: "https://source.unsplash.com/featured/?italianfood",
-};
-
-
+/* ========= INITIAL MENU ========= */
 const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
     id: "1",
     name: "Bruschetta",
-    description: "Grilled sourdough with tomato, basil & EVOO.",
+    description: "Toasted bread with fresh tomatoes.",
     price: 8.5,
     course: "Starter",
     image: IMG.bruschetta,
@@ -70,92 +65,93 @@ const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
     id: "2",
     name: "Spaghetti Carbonara",
-    description: "Roman classic with guanciale, egg, pecorino.",
+    description: "Roman pasta with pancetta and pecorino.",
     price: 16.5,
     course: "Main Course",
     image: IMG.carbonara,
   },
   {
     id: "3",
+    name: "Lasagna",
+    description: "Cheesy layered pasta with beef ragu.",
+    price: 18.0,
+    course: "Main Course",
+    image: IMG.lasagna,
+  },
+  {
+    id: "4",
     name: "Tiramisu",
-    description: "Espresso-soaked ladyfingers, mascarpone cream.",
+    description: "Coffee-soaked dessert with mascarpone.",
     price: 7.5,
     course: "Dessert",
     image: IMG.tiramisu,
   },
   {
-    id: "4",
+    id: "5",
+    name: "Panna Cotta",
+    description: "Silky vanilla cream with berry coulis.",
+    price: 6.0,
+    course: "Dessert",
+    image: IMG.pannaCotta,
+  },
+  {
+    id: "6",
     name: "Espresso",
-    description: "Rich Italian single shot.",
+    description: "Strong Italian coffee shot.",
     price: 3.0,
     course: "Beverage",
     image: IMG.espresso,
   },
+  {
+    id: "7",
+    name: "Cappuccino",
+    description: "Espresso with steamed milk.",
+    price: 4.5,
+    course: "Beverage",
+    image: IMG.cappuccino,
+  },
+  {
+    id: "8",
+    name: "House Red Wine",
+    description: "Smooth Italian red wine.",
+    price: 9.0,
+    course: "Beverage",
+    image: IMG.wine,
+  },
 ];
 
-/* ========= REUSABLE COMPONENTS ========= */
-const MessageModal = ({
-  visible,
-  title,
-  message,
-  onClose,
-}: {
-  visible: boolean;
-  title: string;
-  message: string;
-  onClose: () => void;
-}) => (
-  <Modal transparent visible={visible} animationType="fade">
-    <View style={styles.modalOverlay}>
-      <View style={styles.modalBox}>
-        <Text style={styles.modalTitle}>{title}</Text>
-        <Text style={styles.modalText}>{message}</Text>
-        <TouchableOpacity onPress={onClose} style={styles.modalButton}>
-          <Text style={styles.modalButtonText}>OK</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </Modal>
-);
+/* ========= UI COMPONENTS ========= */
 
-const MenuItemCard = ({
-  item,
-  onPress,
-}: {
-  item: MenuItem;
-  onPress: (m: MenuItem) => void;
-}) => (
-  <TouchableOpacity onPress={() => onPress(item)} activeOpacity={0.9}>
+const MenuItemCard = ({ item, onPress }: any) => (
+  <TouchableOpacity onPress={() => onPress(item)} activeOpacity={0.85}>
     <View style={styles.card}>
-      <Image
-        source={{ uri: item.image || IMG.fallback }}
-        style={{ width: "100%", height: 160, borderRadius: 12, marginBottom: 10 }}
-      />
-      <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle}>{item.name}</Text>
-        <Text style={styles.cardPrice}>€{item.price.toFixed(2)}</Text>
-      </View>
-      <Text style={styles.cardDescription} numberOfLines={2}>
-        {item.description}
-      </Text>
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{item.course}</Text>
+      <View style={styles.cardRow}>
+        <Image source={item.image} style={styles.cardThumb} resizeMode="cover" />
+
+        <View style={styles.cardContent}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {item.name}
+            </Text>
+            <Text style={styles.cardPrice}>€{item.price.toFixed(2)}</Text>
+          </View>
+
+          <Text style={styles.cardDesc} numberOfLines={2}>
+            {item.description}
+          </Text>
+
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{item.course}</Text>
+          </View>
+        </View>
       </View>
     </View>
   </TouchableOpacity>
 );
 
-const PillPicker = ({
-  selectedValue,
-  onValueChange,
-  options,
-}: {
-  selectedValue: string;
-  onValueChange: (v: string) => void;
-  options: PickerOption[];
-}) => (
+const PillPicker = ({ selectedValue, onValueChange, options }: any) => (
   <View style={styles.pickerWrap}>
-    {options.map((opt) => {
+    {options.map((opt: any) => {
       const active = selectedValue === opt.value;
       return (
         <TouchableOpacity
@@ -172,52 +168,41 @@ const PillPicker = ({
   </View>
 );
 
-/* ========= SCREENS ========= */
-
-// HOME
+/* ========= HOME SCREEN ========= */
 const HomeScreen = ({
   menuItems,
   filteredItems,
   filterActive,
   clearFilter,
   setSelectedItem,
-}: {
-  menuItems: MenuItem[];
-  filteredItems: MenuItem[];
-  filterActive: boolean;
-  clearFilter: () => void;
-  setSelectedItem: (m: MenuItem) => void;
-}) => {
-  const totalItems = menuItems.length;
-  const avgPrice = totalItems
-    ? (menuItems.reduce((sum, i) => sum + i.price, 0) / totalItems).toFixed(2)
-    : "0.00";
+}: any) => {
+  const list = filterActive ? filteredItems : menuItems;
+
+  const avg =
+    menuItems.length > 0
+      ? (
+          menuItems.reduce((s: number, i: MenuItem) => s + i.price, 0) /
+          menuItems.length
+        ).toFixed(2)
+      : "0";
 
   return (
     <ImageBackground
-      source={{
-        uri: "https://images.unsplash.com/photo-1601924579745-0a90fca28b7b?auto=format&fit=crop&w=1600&q=80",
-      }}
+      source={require("./assets/splash.png")}
       style={{ flex: 1 }}
-      imageStyle={{ opacity: 0.4 }}
+      imageStyle={{ opacity: 0.3 }}
     >
-      <View
-        style={{
-          ...StyleSheet.absoluteFillObject,
-          backgroundColor: "rgba(255,248,225,0.85)",
-        }}
-      />
-      <ScrollView style={styles.container}>
-        <Text style={styles.header}>Bella Cucina</Text>
-
+      <View style={styles.container}>
+        {/* ===== FIXED VERSION ===== */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{totalItems}</Text>
-            <Text style={styles.statLabel}>Total Items</Text>
+            <Text style={styles.statValue}>{menuItems.length}</Text>
+            <Text style={styles.statLabel}>Total Dishes</Text>
           </View>
+
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>€{avgPrice}</Text>
-            <Text style={styles.statLabel}>Avg Price</Text>
+            <Text style={styles.statValue}>€{avg}</Text>
+            <Text style={styles.statLabel}>Average Price</Text>
           </View>
         </View>
 
@@ -228,84 +213,81 @@ const HomeScreen = ({
         )}
 
         <FlatList
-          data={filterActive ? filteredItems : menuItems}
-          keyExtractor={(i) => i.id}
+          data={list}
+          keyExtractor={(i: MenuItem) => i.id}
           renderItem={({ item }) => (
             <MenuItemCard item={item} onPress={setSelectedItem} />
           )}
-          ListEmptyComponent={<Text style={styles.emptyText}>No items found.</Text>}
         />
-      </ScrollView>
+      </View>
     </ImageBackground>
   );
 };
 
-// ADD (no image upload; uses a classy fallback image automatically)
-const AddScreen = ({
-  addItem,
-  showModal,
-}: {
-  addItem: (d: Omit<MenuItem, "id">) => void;
-  showModal: (t: string, m: string) => void;
-}) => {
+/* ========= ADD SCREEN ========= */
+const AddScreen = ({ addItem, showModal }: any) => {
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [course, setCourse] = useState<Course>("Starter");
+  const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("");
+  const [course, setCourse] = useState<Course>("Starter");
 
-  const handleSave = () => {
-    if (!name || !description || !price) {
-      showModal("Validation", "Please fill in all fields.");
+  const save = () => {
+    if (!name || !desc || !price) {
+      showModal("Error", "Please fill in all fields.");
       return;
     }
+
     const p = parseFloat(price.replace(",", "."));
     if (isNaN(p) || p <= 0) {
-      showModal("Validation", "Enter a valid positive price.");
+      showModal("Error", "Enter a valid positive price.");
       return;
     }
+
     addItem({
       name,
-      description,
-      course,
+      description: desc,
       price: p,
-      image: IMG.fallback, // auto thumbnail if no upload
+      course,
+      image: IMG.fallback,
     });
-    ToastAndroid.show("Dish added!", ToastAndroid.SHORT);
+
     setName("");
-    setDescription("");
+    setDesc("");
     setPrice("");
     setCourse("Starter");
+
+    ToastAndroid.show("Dish added!", ToastAndroid.SHORT);
   };
 
   return (
     <ImageBackground
-      source={{
-        uri: "https://images.unsplash.com/photo-1601924579745-0a90fca28b7b?auto=format&fit=crop&w=1600&q=80",
-      }}
+      source={require("./assets/splash.png")}
       style={{ flex: 1 }}
       imageStyle={{ opacity: 0.3 }}
     >
-      <ScrollView style={styles.container}>
-        <Text style={styles.header}>Add a Dish</Text>
+      <View style={styles.container}>
         <TextInput
           style={styles.input}
-          placeholder="Dish name"
+          placeholder="Dish Name"
           value={name}
           onChangeText={setName}
         />
+
         <TextInput
-          style={[styles.input, { height: 90 }]}
+          style={[styles.input, { height: 80 }]}
           placeholder="Description"
+          value={desc}
+          onChangeText={setDesc}
           multiline
-          value={description}
-          onChangeText={setDescription}
         />
+
         <Text style={styles.label}>Course</Text>
         <PillPicker
           selectedValue={course}
-          onValueChange={(v) => setCourse(v as Course)}
+          onValueChange={(v: string) => setCourse(v as Course)}
           options={COURSES}
         />
+
         <TextInput
           style={styles.input}
           placeholder="Price (€)"
@@ -313,146 +295,123 @@ const AddScreen = ({
           value={price}
           onChangeText={setPrice}
         />
-        <TouchableOpacity style={styles.addButton} onPress={handleSave}>
+
+        <TouchableOpacity style={styles.addButton} onPress={save}>
           <Text style={styles.addButtonText}>Save Dish</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </ImageBackground>
   );
 };
 
-// FILTER
-const FilterScreen = ({
-  menuItems,
-  applyFilter,
-}: {
-  menuItems: MenuItem[];
-  applyFilter: (items: MenuItem[], isFiltered: boolean) => void;
-}) => {
-  const [selectedCourse, setSelectedCourse] = useState<string>("All Courses");
+/* ========= FILTER SCREEN ========= */
+const FilterScreen = ({ menuItems, applyFilter }: any) => {
+  const [selected, setSelected] = useState("All");
   const [search, setSearch] = useState("");
 
-  const allCourses: PickerOption[] = [
-    { label: "All Courses", value: "All Courses" },
-    ...COURSES,
+  const options = [
+    { label: "All Courses", value: "All" },
+    ...COURSES.map((c) => ({ label: c.label, value: c.value })),
   ];
 
-  const filtered = useMemo(() => {
-    let list = [...menuItems];
-    if (selectedCourse !== "All Courses")
-      list = list.filter((i) => i.course === selectedCourse);
-    if (search.trim())
-      list = list.filter((i) =>
+  const apply = () => {
+    let filtered = [...menuItems];
+
+    if (selected !== "All") {
+      filtered = filtered.filter((i) => i.course === selected);
+    }
+
+    if (search.trim() !== "") {
+      filtered = filtered.filter((i) =>
         i.name.toLowerCase().includes(search.toLowerCase())
       );
-    return list;
-  }, [menuItems, selectedCourse, search]);
+    }
 
-  const apply = () => {
-    const active =
-      selectedCourse !== "All Courses" || search.trim().length > 0;
-    applyFilter(filtered, active);
-    ToastAndroid.show("Filter applied", ToastAndroid.SHORT);
+    const isFiltered = selected !== "All" || search.trim() !== "";
+
+    applyFilter(filtered, isFiltered);
+    ToastAndroid.show("Filter applied!", ToastAndroid.SHORT);
   };
 
   return (
     <ImageBackground
-      source={{
-        uri: "https://images.unsplash.com/photo-1601924579745-0a90fca28b7b?auto=format&fit=crop&w=1600&q=80",
-      }}
+      source={require("./assets/splash.png")}
       style={{ flex: 1 }}
       imageStyle={{ opacity: 0.3 }}
     >
-      <ScrollView style={styles.container}>
-        <Text style={styles.header}>Filter Menu</Text>
+      <View style={styles.container}>
         <Text style={styles.label}>Course</Text>
+
         <PillPicker
-          selectedValue={selectedCourse}
-          onValueChange={setSelectedCourse}
-          options={allCourses}
+          selectedValue={selected}
+          onValueChange={setSelected}
+          options={options}
         />
+
         <TextInput
           style={styles.input}
-          placeholder="Search by name"
+          placeholder="Search by dish name..."
           value={search}
           onChangeText={setSearch}
         />
+
         <TouchableOpacity style={styles.addButton} onPress={apply}>
           <Text style={styles.addButtonText}>Apply Filter</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </ImageBackground>
   );
 };
 
-// SETTINGS (Dark/Light toggle + app info)
-const SettingsScreen = ({
-  darkMode,
-  toggleTheme,
-}: {
-  darkMode: boolean;
-  toggleTheme: () => void;
-}) => (
-  <View
-    style={[
-      styles.container,
-      { justifyContent: "center", alignItems: "center" },
-    ]}
-  >
-    <Text style={{ fontSize: 26, fontWeight: "800", marginBottom: 14 }}>
-      Settings
-    </Text>
-    <TouchableOpacity
-      onPress={toggleTheme}
-      style={{
-        backgroundColor: darkMode ? "#333" : "#EEE",
-        borderRadius: 28,
-        paddingVertical: 12,
-        paddingHorizontal: 18,
-      }}
-    >
-      <Text style={{ color: darkMode ? "#FFF" : "#000", fontSize: 18 }}>
-        {darkMode ? "☀️ Switch to Light Mode" : "🌙 Switch to Dark Mode"}
+/* ========= SETTINGS SCREEN ========= */
+const SettingsScreen = ({ darkMode, toggleTheme }: any) => (
+  <View style={[styles.container, { justifyContent: "center" }]}>
+    <TouchableOpacity onPress={toggleTheme} style={{ alignSelf: "center" }}>
+      <Text
+        style={{
+          fontSize: 18,
+          paddingVertical: 12,
+          paddingHorizontal: 20,
+          borderRadius: 25,
+          backgroundColor: darkMode ? "#444" : "#DDD",
+          color: darkMode ? "#FFF" : "#000",
+        }}
+      >
+        {darkMode ? "☀ Light Mode" : "🌙 Dark Mode"}
       </Text>
     </TouchableOpacity>
 
-    <View style={{ marginTop: 28, alignItems: "center" }}>
-      <Text style={{ color: "#777" }}>Bella Cucina • v2.0</Text>
-      <Text style={{ color: "#777" }}>Crafted for your POE submission</Text>
-    </View>
+    <Text style={{ textAlign: "center", marginTop: 25, color: "#777" }}>
+      Bella Cucina • v1.0
+    </Text>
   </View>
 );
 
 /* ========= MAIN APP ========= */
-const App = () => {
-  const systemScheme = useColorScheme();
-  const [darkMode, setDarkMode] = useState(systemScheme === "dark");
-  const [loading, setLoading] = useState(true);
-  const fadeAnim = useState(new Animated.Value(1))[0];
+export default function App() {
+  const system = useColorScheme();
+  const [darkMode, setDarkMode] = useState(system === "dark");
 
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(INITIAL_MENU_ITEMS);
-  const [filteredItems, setFilteredItems] =
-    useState<MenuItem[]>(INITIAL_MENU_ITEMS);
+  const [menuItems, setMenuItems] = useState(INITIAL_MENU_ITEMS);
+  const [filteredItems, setFilteredItems] = useState(INITIAL_MENU_ITEMS);
   const [filterActive, setFilterActive] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+
   const [modal, setModal] = useState({
     visible: false,
     title: "",
     message: "",
   });
-  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
-
-  const toggleTheme = () => setDarkMode((d) => !d);
 
   const addItem = (data: Omit<MenuItem, "id">) => {
-    const newItem: MenuItem = { id: Date.now().toString(), ...data };
-    setMenuItems((prev) => [newItem, ...prev]);
-    // keep filtered view consistent
-    setFilteredItems((prev) => [newItem, ...prev]);
+    const item = { id: Date.now().toString(), ...data };
+    setMenuItems([item, ...menuItems]);
+    if (filterActive) setFilteredItems([item, ...filteredItems]);
   };
 
-  const applyFilter = (items: MenuItem[], isFiltered: boolean) => {
+  const applyFilter = (items: MenuItem[], active: boolean) => {
     setFilteredItems(items);
-    setFilterActive(isFiltered);
+    setFilterActive(active);
   };
 
   const clearFilter = () => {
@@ -460,107 +419,86 @@ const App = () => {
     setFilterActive(false);
   };
 
-  const showModal = (t: string, m: string) =>
-    setModal({ visible: true, title: t, message: m });
-  const closeModal = () =>
-    setModal({ visible: false, title: "", message: "" });
-
-  // Splash pulse → fade out
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(fadeAnim, {
-          toValue: 0.6,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-
-    const timer = setTimeout(() => {
-      loop.stop();
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 900,
-        easing: Easing.ease,
-        useNativeDriver: true,
-      }).start(() => setLoading(false));
-    }, 2500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (loading) {
-    return (
-      <Animated.View
-        style={{
-          flex: 1,
-          opacity: fadeAnim,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: "#FFF8E1",
-        }}
-      >
-        <ImageBackground
-          source={require("./assets/splash.png")}
-          style={{
-            width: "100%",
-            height: "100%",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          resizeMode="cover"
-        >
-          <Animated.Text
-            style={{
-              fontSize: 38,
-              color: "#8B0000",
-              fontWeight: "bold",
-              transform: [{ scale: fadeAnim }],
-            }}
-          >
-            Bella Cucina
-          </Animated.Text>
-        </ImageBackground>
-      </Animated.View>
-    );
-  }
+  const showModal = (title: string, message: string) =>
+    setModal({ visible: true, title, message });
+  const closeModal = () => setModal({ visible: false, title: "", message: "" });
 
   return (
     <NavigationContainer>
       <Tab.Navigator
         screenOptions={({ route }) => ({
-          headerShown: false,
-          tabBarActiveTintColor: "#B71C1C",
-          tabBarInactiveTintColor: darkMode ? "#BBB" : "#555",
-          tabBarStyle: {
-            backgroundColor: darkMode ? "#222" : "#FFF",
-            borderTopColor: darkMode ? "#333" : "#EEE",
+          headerTitle:
+            route.name === "Home"
+              ? "Home"
+              : route.name === "Add"
+              ? "Add Dish"
+              : route.name === "Filter"
+              ? "Filter Menu"
+              : "Settings",
+          headerTitleStyle: {
+            fontWeight: "800",
+            color: "#8B0000",
           },
+          tabBarActiveTintColor: "#B71C1C",
+          tabBarInactiveTintColor: "#777",
+          headerStyle: { backgroundColor: darkMode ? "#333" : "#FFF" },
           tabBarIcon: ({ color, size }) => {
-            let iconName: keyof typeof Ionicons.glyphMap = "home";
-            if (route.name === "Add") iconName = "add-circle";
-            else if (route.name === "Filter") iconName = "filter";
-            else if (route.name === "Settings") iconName = "settings";
-            return <Ionicons name={iconName} size={size} color={color} />;
+            const icons: any = {
+              Home: "home",
+              Add: "add-circle",
+              Filter: "filter",
+              Settings: "settings",
+            };
+            return <Ionicons name={icons[route.name]} size={size} color={color} />;
           },
         })}
       >
         <Tab.Screen name="Home">
           {() => (
-            <HomeScreen
-              menuItems={menuItems}
-              filteredItems={filteredItems}
-              filterActive={filterActive}
-              clearFilter={clearFilter}
-              setSelectedItem={setSelectedItem}
-            />
+            <>
+              <HomeScreen
+                menuItems={menuItems}
+                filteredItems={filteredItems}
+                filterActive={filterActive}
+                clearFilter={clearFilter}
+                setSelectedItem={setSelectedItem}
+              />
+
+              {selectedItem && (
+                <Modal transparent animationType="fade" visible>
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalBox}>
+                      <Image
+                        source={selectedItem.image}
+                        style={styles.modalImage}
+                        resizeMode="cover"
+                      />
+
+                      <Text style={styles.modalTitle}>{selectedItem.name}</Text>
+                      <Text style={styles.modalText}>
+                        {selectedItem.description}
+                      </Text>
+                      <Text
+                        style={{
+                          fontWeight: "700",
+                          color: "#388E3C",
+                          marginTop: 10,
+                        }}
+                      >
+                        €{selectedItem.price.toFixed(2)} • {selectedItem.course}
+                      </Text>
+
+                      <TouchableOpacity
+                        onPress={() => setSelectedItem(null)}
+                        style={styles.modalButton}
+                      >
+                        <Text style={styles.modalButtonText}>Close</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </Modal>
+              )}
+            </>
           )}
         </Tab.Screen>
 
@@ -569,170 +507,192 @@ const App = () => {
         </Tab.Screen>
 
         <Tab.Screen name="Filter">
-          {() => (
-            <FilterScreen menuItems={menuItems} applyFilter={applyFilter} />
-          )}
+          {() => <FilterScreen menuItems={menuItems} applyFilter={applyFilter} />}
         </Tab.Screen>
 
         <Tab.Screen name="Settings">
           {() => (
-            <SettingsScreen darkMode={darkMode} toggleTheme={toggleTheme} />
+            <SettingsScreen
+              darkMode={darkMode}
+              toggleTheme={() => setDarkMode(!darkMode)}
+            />
           )}
         </Tab.Screen>
       </Tab.Navigator>
 
-      {/* App-level modals */}
-      <MessageModal {...modal} onClose={closeModal} />
-
-      {selectedItem && (
-        <Modal transparent animationType="fade" visible={true}>
+      {modal.visible && (
+        <Modal transparent animationType="fade">
           <View style={styles.modalOverlay}>
-            <View
-              style={[styles.modalBox, { padding: 0, overflow: "hidden" }]}
-            >
-              <Image
-                source={{ uri: selectedItem.image || IMG.fallback }}
-                style={{ width: "100%", height: 220 }}
-              />
-              <View style={{ padding: 20 }}>
-                <Text style={styles.modalTitle}>{selectedItem.name}</Text>
-                <Text style={{ color: "#555", marginVertical: 8 }}>
-                  {selectedItem.description}
-                </Text>
-                <Text style={{ fontWeight: "700", color: "#388E3C" }}>
-                  €{selectedItem.price.toFixed(2)} • {selectedItem.course}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setSelectedItem(null)}
-                  style={[styles.modalButton, { marginTop: 16 }]}
-                >
-                  <Text style={styles.modalButtonText}>Close</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={styles.modalBox}>
+              <Text style={styles.modalTitle}>{modal.title}</Text>
+              <Text style={styles.modalText}>{modal.message}</Text>
+
+              <TouchableOpacity onPress={closeModal} style={styles.modalButton}>
+                <Text style={styles.modalButtonText}>OK</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </Modal>
       )}
     </NavigationContainer>
   );
-};
-
-export default App;
+}
 
 /* ========= STYLES ========= */
+
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: "transparent" },
-  header: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#8B0000",
-    textAlign: "center",
-    marginBottom: 16,
-  },
+  container: { flex: 1, padding: 16 },
+
   statsRow: { flexDirection: "row", gap: 12, marginBottom: 10 },
+
   statCard: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderRadius: 12,
-    padding: 14,
-    alignItems: "center",
-    elevation: 3,
-  },
-  statValue: { fontSize: 20, fontWeight: "800", color: "#222" },
-  statLabel: { fontSize: 12, color: "#777" },
-  addButton: {
-    backgroundColor: "#B71C1C",
+    backgroundColor: "rgba(255,255,255,0.95)",
     padding: 12,
     borderRadius: 12,
     alignItems: "center",
-    marginVertical: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 4,
   },
-  addButtonText: { color: "white", fontWeight: "700", fontSize: 16 },
-  clearFilterBox: {
-    backgroundColor: "rgba(255,235,238,0.9)",
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 8,
-  },
-  clearFilterText: { textAlign: "center", color: "#B71C1C", fontWeight: "700" },
+
+  statValue: { fontSize: 20, fontWeight: "800" },
+  statLabel: { color: "#777", fontSize: 12 },
+
   card: {
-    backgroundColor: "rgba(255,255,255,0.9)",
-    padding: 16,
-    borderRadius: 16,
-    marginVertical: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    padding: 10,
+    borderRadius: 14,
+    marginBottom: 10,
   },
+
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  cardThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
+
+  cardContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+
   cardHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    marginBottom: 4,
   },
-  cardTitle: { fontSize: 18, fontWeight: "700", color: "#333" },
-  cardPrice: { fontSize: 16, fontWeight: "700", color: "#388E3C" },
-  cardDescription: { color: "#555", marginVertical: 6, fontSize: 14 },
+
+  cardTitle: { fontSize: 16, fontWeight: "700", color: "#333", flex: 1 },
+  cardPrice: { fontSize: 14, fontWeight: "700", color: "#388E3C", marginLeft: 8 },
+  cardDesc: { color: "#555", marginBottom: 4 },
+
   badge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#FFF59D",
+    backgroundColor: "#FFE79A",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginTop: 4,
+    alignSelf: "flex-start",
   },
-  badgeText: { color: "#795548", fontWeight: "700", fontSize: 12 },
+
+  badgeText: { fontWeight: "700", color: "#795548", fontSize: 11 },
+
   input: {
     backgroundColor: "white",
     borderRadius: 8,
     padding: 10,
-    fontSize: 16,
-    marginVertical: 6,
     borderWidth: 1,
     borderColor: "#ccc",
+    marginVertical: 6,
   },
-  label: { fontWeight: "700", color: "#333", marginTop: 10, marginBottom: 4 },
+
+  label: { fontWeight: "700", marginTop: 10 },
+
   pickerWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
     marginVertical: 6,
   },
+
   pill: {
-    paddingHorizontal: 14,
+    backgroundColor: "#EEE",
     paddingVertical: 8,
+    paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: "#f4f4f4",
   },
+
   pillActive: { backgroundColor: "#B71C1C" },
   pillText: { color: "#333" },
   pillTextActive: { color: "white" },
+
+  addButton: {
+    backgroundColor: "#B71C1C",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 12,
+  },
+
+  addButtonText: { color: "white", fontSize: 16, fontWeight: "700" },
+
+  clearFilterBox: {
+    backgroundColor: "#FAD4D4",
+    padding: 8,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+
+  clearFilterText: {
+    textAlign: "center",
+    color: "#B71C1C",
+    fontWeight: "700",
+  },
+
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
   },
+
   modalBox: {
+    width: "85%",
     backgroundColor: "white",
-    padding: 20,
+    padding: 18,
     borderRadius: 14,
-    width: "86%",
-    maxWidth: 520,
     alignItems: "center",
   },
-  modalTitle: { fontSize: 20, fontWeight: "800", color: "#B71C1C", marginBottom: 10 },
-  modalText: { color: "#333", textAlign: "center", marginBottom: 20 },
+
+  modalImage: {
+    width: 140,
+    height: 140,
+    borderRadius: 16,
+    marginBottom: 12,
+  },
+
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#B71C1C",
+    marginBottom: 8,
+  },
+
+  modalText: {
+    textAlign: "center",
+    color: "#555",
+    marginBottom: 8,
+  },
+
   modalButton: {
     backgroundColor: "#B71C1C",
     paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingHorizontal: 22,
+    borderRadius: 8,
+    marginTop: 10,
   },
-  modalButtonText: { color: "white", fontWeight: "800" },
-  emptyText: { textAlign: "center", color: "#777", marginTop: 20 },
+
+  modalButtonText: { color: "white", fontWeight: "700" },
 });
